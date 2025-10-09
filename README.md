@@ -265,6 +265,8 @@ See [TEST-SUMMARY.md](./TEST-SUMMARY.md) for the latest test results.
 - `num_inference_steps`: 1-100 (quality vs speed)
 - `seed`: For reproducible results
 
+**⚠️ Important:** ControlNets can only be set during stream creation, NOT mid-stream updates. See [API-LIMITATIONS.md](./API-LIMITATIONS.md) for details.
+
 ## License
 
 MIT

@@ -190,7 +190,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'update_prompt_advanced',
-        description: 'Update ADVANCED parameters including ControlNets, IP-Adapter, negative prompts, resolution, and more for an active stream. Use this when user specifies advanced features. IMPORTANT: Requires session_id.',
+        description: 'Update ADVANCED parameters for an active stream. SUPPORTS: negative prompts, resolution, IP-Adapter, LoRA, delta, prompt changes. WARNING: ControlNets CANNOT be updated mid-stream - they can only be set during initial stream creation. To change ControlNets, you must stop and start a new stream. IMPORTANT: Requires session_id.',
         inputSchema: {
           type: 'object',
           properties: {

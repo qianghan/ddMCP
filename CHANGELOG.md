@@ -41,6 +41,12 @@ All notable changes to the Daydream MCP project.
 - Smart descriptions guide LLM to choose correct tool
 - Full parameter passthrough to Daydream API
 
+#### Known Limitations
+- **ControlNets**: Can only be set during stream creation, NOT mid-stream updates
+  - Reason: Daydream API limitation - ControlNets require pipeline reinitialization
+  - Workaround: Stop current stream and start new one with desired ControlNets
+- **Pipeline changes**: Cannot change pipeline_id mid-stream
+
 ### 📊 Coverage
 - **Before**: ~20% of Daydream API parameters
 - **After**: ~80% of Daydream API parameters

@@ -439,12 +439,67 @@ AI: [Uses start_stream_advanced automatically]
     ControlNets: 1 enabled
     Session: str_advanced123
 
-You: "Now update it to add edge detection ControlNet"
+You: "Now update the prompt to dramatic lighting"
 
 AI: [Uses update_prompt_advanced]
     ✅ Advanced parameters updated!
-    ControlNets updated
+    Prompt updated
 ```
+
+---
+
+## ⚠️ **Important API Limitations**
+
+### **ControlNets: Creation Only, No Mid-Stream Updates**
+
+**🔴 ControlNets CANNOT be modified on running streams**
+
+The Daydream API only allows ControlNets to be set during **initial stream creation**. Once a stream is running, you cannot:
+- ❌ Add new ControlNets
+- ❌ Remove existing ControlNets  
+- ❌ Modify ControlNet parameters (scale, preprocessor, etc.)
+
+**✅ To change ControlNets, you must:**
+1. Stop the current stream
+2. Start a new stream with desired ControlNet configuration
+
+**Example:**
+```
+# ❌ This will NOT work:
+"Update stream str_abc123 to add depth ControlNet"
+→ API will reject the ControlNet update
+
+# ✅ This WILL work:
+"Stop stream str_abc123 and start a new one with:
+ - Depth ControlNet at scale 0.7
+ - Prompt: professional portrait"
+```
+
+### **What CAN Be Updated Mid-Stream:**
+
+✅ **These parameters can be changed during streaming:**
+- `prompt` - Change style/description
+- `negative_prompt` - Modify what to avoid
+- `num_inference_steps` - Adjust quality
+- `guidance_scale` - Change prompt adherence
+- `seed` - Change randomization
+- `delta` - Adjust strength
+- `width` / `height` - Change resolution (may cause issues)
+- `ip_adapter` - Update image references
+- `lora_dict` - Change LoRA models
+
+❌ **These CANNOT be updated mid-stream:**
+- `controlnets` - Must be set at stream creation
+- `pipeline_id` - Cannot change model mid-stream
+
+### **Why This Limitation Exists:**
+
+ControlNets fundamentally alter how the diffusion model processes input frames. Changing them mid-stream would require:
+- Reinitializing the entire pipeline
+- Reloading model weights
+- Potentially causing stream interruption
+
+The Daydream API prioritizes **stream stability** over mid-stream ControlNet flexibility.
 
 ---
 
