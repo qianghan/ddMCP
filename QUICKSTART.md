@@ -192,7 +192,7 @@ Cursor AI: [Uses start_stream tool to create the stream]
 
 ### Option C: ChatGPT Desktop
 
-ChatGPT Desktop app now supports MCP servers for extended capabilities.
+ChatGPT Desktop app supports MCP servers for extended capabilities.
 
 #### Step 1: Locate ChatGPT Config
 
@@ -215,7 +215,34 @@ If the file doesn't exist, create it.
 
 #### Step 2: Add MCP Server Configuration
 
-Add this to your `config.json`:
+ChatGPT Desktop can use **either stdio or HTTP transport**. Choose one:
+
+**Option A: stdio transport (recommended - auto-starts)**
+
+```json
+{
+  "mcpServers": {
+    "daydream": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "tsx",
+        "/Users/qianghan/Downloads/MCP/src/stdio-server.ts"
+      ],
+      "env": {
+        "DAYDREAM_URL": "https://api.daydream.live",
+        "DAYDREAM_KEY": "sk_kzMZKXLGNaREDo1jnTx3hzphhJ5vbCA8U5xxVHQwwU6A7o1J23CnAyjezWkdBGBh"
+      }
+    }
+  }
+}
+```
+
+**Important:** Update the path if your project is in a different location.
+
+**Note:** With stdio transport, ChatGPT spawns the server automatically - you don't need to run `npm run dev` separately!
+
+**Option B: HTTP transport (if you prefer running server manually)**
 
 ```json
 {
@@ -228,6 +255,8 @@ Add this to your `config.json`:
   }
 }
 ```
+
+**Note:** With HTTP transport, you must run `npm run dev` first to start the server.
 
 #### Step 3: Restart ChatGPT Desktop
 
@@ -268,20 +297,21 @@ ChatGPT: I'll create that stream for you using the Daydream API.
 
 ### Comparison: Which Client to Use?
 
-| Feature | Claude Desktop | Cursor IDE | ChatGPT Desktop |
-|---------|---------------|------------|-----------------|
-| **Best For** | General conversation | Coding + AI streaming | General use |
-| **Setup** | Very Easy | Easy | Easy |
-| **MCP Support** | Native | Native | Native |
-| **Code Integration** | ❌ | ✅ | ❌ |
-| **Chat Interface** | ✅ | ✅ | ✅ |
-| **Streaming Control** | ✅ | ✅ | ✅ |
+| Feature | Claude Desktop | Cursor IDE | ChatGPT Desktop | Roo Code |
+|---------|---------------|------------|-----------------|----------|
+| **Best For** | Conversation | Coding + streaming | General use | Automation |
+| **Setup** | Very Easy | Easy | Very Easy | Easy |
+| **MCP Support** | Native | Native | Native | Native |
+| **Transport** | stdio | HTTP | stdio or HTTP | HTTP |
+| **Auto-start** | ✅ | ❌ | ✅ (stdio) | ❌ |
+| **Streaming Control** | ✅ | ✅ | ✅ | ✅ |
 
 **Recommendation:**
-- **Claude Desktop**: Best for conversational stream control
-- **Cursor IDE**: Best if you're coding and want AI streaming
-- **ChatGPT Desktop**: Good alternative to Claude
-- **All Three**: You can connect all simultaneously!
+- **Claude Desktop**: Best for conversational stream control (stdio auto-starts)
+- **Cursor IDE**: Best if you're coding and want AI streaming (HTTP)
+- **ChatGPT Desktop**: Good alternative to Claude (stdio auto-starts recommended)
+- **Roo Code**: Best for automated workflows (HTTP)
+- **All Four**: You can connect all simultaneously!
 
 ---
 

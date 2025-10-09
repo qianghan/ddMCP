@@ -157,22 +157,29 @@ Cursor: [Lists Daydream and available tools]
 
 ## 3️⃣ ChatGPT Desktop Configuration
 
+⚠️ **Important:** ChatGPT Desktop's MCP support is currently in beta/preview and may not be available for all users. If it doesn't work, we recommend using **Claude Desktop** or **Cursor IDE** instead.
+
 ### Location
 
-**macOS:**
+**macOS (try these locations):**
 ```
 ~/Library/Application Support/ChatGPT/config.json
+~/Library/Application Support/OpenAI/ChatGPT/config.json
+~/.config/chatgpt/config.json
 ```
 
 **Windows:**
 ```
 %APPDATA%\ChatGPT\config.json
+%LOCALAPPDATA%\ChatGPT\config.json
 ```
 
 **Linux:**
 ```
 ~/.config/ChatGPT/config.json
 ```
+
+**Note:** If these directories don't exist, ChatGPT Desktop may not support MCP yet.
 
 ### Create Config if Not Exists
 
@@ -188,6 +195,33 @@ New-Item -ItemType File -Force -Path "$env:APPDATA\ChatGPT\config.json"
 
 ### Configuration
 
+ChatGPT Desktop supports both stdio and HTTP transport.
+
+**Option A: stdio transport (recommended - auto-starts)**
+
+```json
+{
+  "mcpServers": {
+    "daydream": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "tsx",
+        "/Users/qianghan/Downloads/MCP/src/stdio-server.ts"
+      ],
+      "env": {
+        "DAYDREAM_URL": "https://api.daydream.live",
+        "DAYDREAM_KEY": "sk_kzMZKXLGNaREDo1jnTx3hzphhJ5vbCA8U5xxVHQwwU6A7o1J23CnAyjezWkdBGBh"
+      }
+    }
+  }
+}
+```
+
+**Note:** Update the path to match your project location.
+
+**Option B: HTTP transport (requires manual server start)**
+
 ```json
 {
   "mcpServers": {
@@ -199,6 +233,8 @@ New-Item -ItemType File -Force -Path "$env:APPDATA\ChatGPT\config.json"
   }
 }
 ```
+
+**Note:** With HTTP transport, run `npm run dev` first.
 
 ### With Authentication (If Required)
 
