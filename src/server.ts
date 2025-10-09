@@ -90,12 +90,12 @@ const server = new McpServer({
   version: '0.1.0'
 });
 
-// Tool 1: start_stream
+// Tool 1: start_stream (basic)
 server.registerTool(
   'start_stream',
   {
     title: 'Start Stream',
-    description: 'Start a new Daydream AI stream with specified pipeline and prompt. Returns WHIP URL for OBS streaming.',
+    description: 'Start a new Daydream AI stream with basic parameters (pipeline, prompt, quality). Use this for simple stream creation. If user mentions ControlNets, IP-Adapter, negative prompts, resolution, or other advanced features, use start_stream_advanced instead.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -166,12 +166,106 @@ server.registerTool(
   }
 );
 
-// Tool 2: update_prompt
+// Tool 1b: start_stream_advanced
+server.registerTool(
+  'start_stream_advanced',
+  {
+    title: 'Start Stream (Advanced)',
+    description: 'Start a Daydream AI stream with ADVANCED parameters including ControlNets, IP-Adapter, negative prompts, resolution control, and more. Use this when user specifies advanced features.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        pipeline_id: { type: 'string', description: 'Pipeline ID' },
+        prompt: { type: 'string', description: 'Text prompt' },
+        negative_prompt: { type: 'string', description: 'Negative prompt - what to avoid' },
+        num_inference_steps: { type: 'number', description: 'Inference steps (1-100)' },
+        guidance_scale: { type: 'number', description: 'Guidance scale' },
+        seed: { type: 'number', description: 'Random seed' },
+        width: { type: 'number', description: 'Width in pixels' },
+        height: { type: 'number', description: 'Height in pixels' },
+        delta: { type: 'number', description: 'Delta strength (0.0-1.0)' },
+        controlnets: { 
+          type: 'array', 
+          description: 'ControlNet configurations',
+          items: { type: 'object' }
+        },
+        ip_adapter: { type: 'object', description: 'IP-Adapter config' },
+        lora_dict: { type: 'object', description: 'LoRA models' },
+        use_lcm_lora: { type: 'boolean', description: 'Use LCM LoRA' },
+        do_add_noise: { type: 'boolean', description: 'Add noise' }
+      }
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        session_id: { type: 'string' },
+        whip_url: { type: 'string', format: 'uri' },
+        playback_url: { type: 'string', format: 'uri' },
+        output_playback_id: { type: 'string' }
+      }
+    }
+  },
+  async (args) => {
+    const requestBody: any = {
+      pipeline_id: args.pipeline_id || 'pip_SD-turbo'
+    };
+    
+    const params: any = {};
+    if (args.prompt) params.prompt = args.prompt;
+    if (args.negative_prompt) params.negative_prompt = args.negative_prompt;
+    if (args.num_inference_steps) params.num_inference_steps = args.num_inference_steps;
+    if (args.guidance_scale !== undefined) params.guidance_scale = args.guidance_scale;
+    if (args.seed !== undefined) params.seed = args.seed;
+    if (args.width) params.width = args.width;
+    if (args.height) params.height = args.height;
+    if (args.delta !== undefined) params.delta = args.delta;
+    if (args.controlnets) params.controlnets = args.controlnets;
+    if (args.ip_adapter) params.ip_adapter = args.ip_adapter;
+    if (args.lora_dict) params.lora_dict = args.lora_dict;
+    if (args.use_lcm_lora !== undefined) params.use_lcm_lora = args.use_lcm_lora;
+    if (args.do_add_noise !== undefined) params.do_add_noise = args.do_add_noise;
+    
+    if (Object.keys(params).length > 0) {
+      requestBody.params = params;
+    }
+    
+    const response = await ddFetch('/v1/streams', {
+      method: 'POST',
+      body: JSON.stringify(requestBody)
+    });
+    
+    const playbackUrl = `https://lvpr.tv/?v=${response.output_playback_id}`;
+    
+    const output = StartOutput.parse({
+      session_id: response.id,
+      whip_url: response.whip_url,
+      playback_url: playbackUrl,
+      output_playback_id: response.output_playback_id
+    });
+    
+    let advancedInfo = '';
+    if (args.negative_prompt) advancedInfo += `\nNegative prompt: ${args.negative_prompt}`;
+    if (args.width || args.height) advancedInfo += `\nResolution: ${args.width || 'auto'}x${args.height || 'auto'}`;
+    if (args.controlnets) advancedInfo += `\nControlNets: ${args.controlnets.length} enabled`;
+    
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Advanced stream started!${advancedInfo}\n\nSession ID: ${output.session_id}\nWHIP URL: ${output.whip_url}\nPlayback URL: ${output.playback_url}`
+        }
+      ],
+      structuredContent: output
+    };
+  }
+);
+
+// Tool 2: update_prompt (basic)
 server.registerTool(
   'update_prompt',
   {
     title: 'Update Stream Parameters',
-    description: 'Update the prompt and parameters for an active stream session',
+    description: 'Update basic parameters (prompt, quality) for an active stream. Use this for simple updates. If user mentions ControlNets, IP-Adapter, negative prompts, resolution, or other advanced features, use update_prompt_advanced instead.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -214,6 +308,76 @@ server.registerTool(
         {
           type: 'text',
           text: `Stream parameters updated successfully for session ${session_id}`
+        }
+      ],
+      structuredContent: output
+    };
+  }
+);
+
+// Tool 2b: update_prompt_advanced
+server.registerTool(
+  'update_prompt_advanced',
+  {
+    title: 'Update Stream Parameters (Advanced)',
+    description: 'Update ADVANCED parameters including ControlNets, IP-Adapter, negative prompts, resolution for an active stream. Use this when user specifies advanced features.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session_id: { type: 'string', description: 'Session ID (required)' },
+        prompt: { type: 'string', description: 'Text prompt' },
+        negative_prompt: { type: 'string', description: 'Negative prompt' },
+        num_inference_steps: { type: 'number', description: 'Inference steps' },
+        guidance_scale: { type: 'number', description: 'Guidance scale' },
+        seed: { type: 'number', description: 'Random seed' },
+        width: { type: 'number', description: 'Width in pixels' },
+        height: { type: 'number', description: 'Height in pixels' },
+        delta: { type: 'number', description: 'Delta strength' },
+        controlnets: { type: 'array', description: 'ControlNet configs' },
+        ip_adapter: { type: 'object', description: 'IP-Adapter config' },
+        lora_dict: { type: 'object', description: 'LoRA models' }
+      },
+      required: ['session_id']
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' }
+      }
+    }
+  },
+  async (args) => {
+    const { session_id, ...params } = args;
+    
+    const requestParams: any = {};
+    if (params.prompt) requestParams.prompt = params.prompt;
+    if (params.negative_prompt) requestParams.negative_prompt = params.negative_prompt;
+    if (params.num_inference_steps) requestParams.num_inference_steps = params.num_inference_steps;
+    if (params.guidance_scale !== undefined) requestParams.guidance_scale = params.guidance_scale;
+    if (params.seed !== undefined) requestParams.seed = params.seed;
+    if (params.width) requestParams.width = params.width;
+    if (params.height) requestParams.height = params.height;
+    if (params.delta !== undefined) requestParams.delta = params.delta;
+    if (params.controlnets) requestParams.controlnets = params.controlnets;
+    if (params.ip_adapter) requestParams.ip_adapter = params.ip_adapter;
+    if (params.lora_dict) requestParams.lora_dict = params.lora_dict;
+    
+    await ddFetch(`/v1/streams/${session_id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ params: requestParams })
+    });
+    
+    const output = UpdateOutput.parse({ ok: true });
+    
+    let advancedInfo = '';
+    if (params.negative_prompt) advancedInfo += '\nNegative prompt updated';
+    if (params.controlnets) advancedInfo += '\nControlNets updated';
+    
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Advanced parameters updated for stream ${session_id}${advancedInfo}`
         }
       ],
       structuredContent: output

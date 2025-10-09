@@ -1,6 +1,6 @@
 {
   "name": "daydream-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Model Context Protocol server for Daydream REST API",
   "type": "module",
   "scripts": {
@@ -14,7 +14,8 @@
     "watch": "node get-playback.js --open",
     "session": "node get-session-id.js",
     "test": "node test/integration.test.js",
-    "test:report": "node test/integration.test.js && cat test-report.json"
+    "test:report": "node test/integration.test.js && cat test-report.json",
+    "test:advanced": "node test-advanced.js"
   },
   "engines": {
     "node": ">=18"
