@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+.current-session.json
+test-report.json
+test-output.txt

@@ -1,0 +1,34 @@
+{
+  "name": "daydream-mcp",
+  "version": "0.1.0",
+  "description": "Model Context Protocol server for Daydream REST API",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "obs": "node start-obs-stream.js",
+    "status": "node check-status.js",
+    "update": "node update-prompt.js",
+    "stop": "node stop-stream.js",
+    "playback": "node get-playback.js",
+    "watch": "node get-playback.js --open",
+    "session": "node get-session-id.js",
+    "test": "node test/integration.test.js",
+    "test:report": "node test/integration.test.js && cat test-report.json"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "express": "^4.21.2",
+    "zod": "^3.24.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.5",
+    "typescript": "^5.7.3",
+    "tsx": "^4.19.2"
+  }
+}
