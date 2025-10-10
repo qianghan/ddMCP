@@ -40,8 +40,10 @@ export const logger = winston.createLogger({
 });
 
 // Console transport for development
+// IMPORTANT: Always write to stderr (not stdout) to avoid polluting stdio-based MCP communication
 if (process.env.NODE_ENV !== 'production' || DEBUG) {
   logger.add(new winston.transports.Console({
+    stderrLevels: ['error', 'warn', 'info', 'debug'],  // Write ALL levels to stderr
     format: winston.format.combine(
       winston.format.colorize(),
       winston.format.printf(({ timestamp, level, message, ...meta }) => {
