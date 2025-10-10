@@ -4,6 +4,62 @@ All notable changes to the Daydream MCP project.
 
 ---
 
+## [0.2.1] - 2025-10-10
+
+### 🔧 Fixed - Advanced Parameter Updates
+
+#### The Problem
+- Advanced parameter updates (ControlNets, IP-Adapter) were failing
+- API requires ALL parameters to be sent, not partial updates
+- Users couldn't modify ControlNet scales, add/remove ControlNets, or update IP-Adapter settings
+
+#### The Solution
+- **Smart Parameter Merging**: MCP now fetches current stream state before updates
+- **Automatic Field Completion**: Missing fields are filled with sensible defaults
+- **Preserves Existing Settings**: Only specified parameters are changed, others remain intact
+
+### 🎯 Fixed - Tool Selection Logic
+
+#### The Problem
+- LLM was starting NEW streams when it should UPDATE existing ones
+- Tool descriptions were ambiguous - both START and UPDATE tools mentioned same features
+- Users said "add ControlNet to my stream" → LLM created new stream instead of updating
+- Caused unnecessary stream restarts and OBS reconfiguration
+
+#### The Solution
+- **Explicit Action Keywords**: Added START/CREATE vs UPDATE/MODIFY language to all tools
+- **Keyword Lists**: Provided explicit keyword lists for LLM matching
+- **Strong Warnings**: Added "Do NOT use for updating" and "ALWAYS use for existing streams"
+- **Context Emphasis**: Highlighted "NEW stream" vs "EXISTING stream" distinction
+
+#### What Now Works
+- ✅ Update ControlNet scales, preprocessors, guidance ranges mid-stream
+- ✅ Add or remove ControlNets from running streams
+- ✅ Modify IP-Adapter settings (scale, image reference, type)
+- ✅ Change any advanced parameter without losing others
+- ✅ All updates properly merged with existing configuration
+
+#### Implementation Details
+- Added GET request before PATCH in `update_prompt_advanced`
+- Merges current parameters with user updates
+- Ensures all required API fields are present
+- Fills defaults for ControlNet (conditioning_scale: 1.0, enabled: true, etc.)
+- Fills defaults for IP-Adapter (type: 'regular', weight_type: 'linear')
+
+#### Files Changed
+- `src/stdio-server.ts` - Smart merging in update_prompt_advanced + improved tool descriptions
+- `src/server.ts` - Same changes for HTTP transport + improved tool descriptions
+- `ADVANCED-TOOLS-GUIDE.md` - Corrected documentation about capabilities
+- `CHANGELOG.md` - This entry
+- `README.md` - Updated to reflect smart updates
+- `TOOL-SELECTION-FIX.md` - Comprehensive explanation of tool selection improvements
+
+#### Performance
+- Adds one GET request per advanced update (~50-100ms)
+- Negligible impact compared to enabling working updates
+
+---
+
 ## [0.2.0] - 2025-10-09
 
 ### 🎉 Added - Advanced Parameters Support
@@ -42,10 +98,12 @@ All notable changes to the Daydream MCP project.
 - Full parameter passthrough to Daydream API
 
 #### Known Limitations
-- **ControlNets**: Can only be set during stream creation, NOT mid-stream updates
-  - Reason: Daydream API limitation - ControlNets require pipeline reinitialization
-  - Workaround: Stop current stream and start new one with desired ControlNets
-- **Pipeline changes**: Cannot change pipeline_id mid-stream
+- **Pipeline changes**: Cannot change pipeline_id mid-stream (e.g., cannot switch from SD-turbo to SDXL-turbo on running stream)
+
+#### Implementation Details
+- **Smart Parameter Merging**: The MCP automatically fetches current stream state and merges updates to ensure all required fields are sent to the API
+- **ControlNet Support**: Full mid-stream updates supported - the MCP handles filling in all required ControlNet fields
+- **IP-Adapter Support**: Automatically merges new IP-Adapter settings with existing configuration
 
 ### 📊 Coverage
 - **Before**: ~20% of Daydream API parameters

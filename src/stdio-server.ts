@@ -37,7 +37,7 @@ async function ddFetch(path: string, init?: RequestInit): Promise<any> {
 const server = new Server(
   {
     name: 'daydream-mcp',
-    version: '0.1.0',
+    version: '0.2.1',
   },
   {
     capabilities: {
@@ -52,7 +52,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
     tools: [
       {
         name: 'start_stream',
-        description: 'Start a new Daydream AI stream with basic parameters (pipeline, prompt, quality). Use this for simple stream creation. If user mentions ControlNets, IP-Adapter, negative prompts, resolution, or other advanced features, use start_stream_advanced instead.',
+        description: 'START/CREATE a NEW Daydream AI stream with basic parameters (pipeline, prompt, quality). Use when user wants to START/CREATE a NEW stream with simple parameters. Keywords: "start", "create", "new stream", "begin". If user mentions advanced features (ControlNets, IP-Adapter, negative prompts, resolution), use start_stream_advanced instead. Do NOT use for updating existing streams.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -81,7 +81,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'start_stream_advanced',
-        description: 'Start a Daydream AI stream with ADVANCED parameters including ControlNets, IP-Adapter, negative prompts, resolution control, and more. Use this when user specifies advanced features like ControlNets, image references, negative prompts, specific resolutions, or advanced denoising settings.',
+        description: 'START/CREATE a NEW Daydream AI stream with ADVANCED parameters. Use ONLY when user explicitly wants to START/CREATE/BEGIN a NEW stream with advanced features (ControlNets, IP-Adapter, negative prompts, resolution). Keywords: "start", "create", "new stream", "begin". Do NOT use for updating existing streams.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -160,7 +160,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'update_prompt',
-        description: 'Update basic parameters (prompt, quality) for an active stream. Use this for simple updates. If user mentions ControlNets, IP-Adapter, negative prompts, resolution, or other advanced features, use update_prompt_advanced instead. IMPORTANT: Requires session_id.',
+        description: 'UPDATE/MODIFY an EXISTING stream with basic parameters (prompt, quality). Use when user wants to UPDATE/CHANGE a running stream with simple parameters. Keywords: "update", "change", "modify", "adjust". If user mentions advanced features (ControlNets, IP-Adapter, negative prompts, resolution), use update_prompt_advanced instead. ALWAYS use this for existing streams, NOT start_stream. IMPORTANT: Requires session_id.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -190,7 +190,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'update_prompt_advanced',
-        description: 'Update ADVANCED parameters for an active stream. SUPPORTS: negative prompts, resolution, IP-Adapter, LoRA, delta, prompt changes. WARNING: ControlNets CANNOT be updated mid-stream - they can only be set during initial stream creation. To change ControlNets, you must stop and start a new stream. IMPORTANT: Requires session_id.',
+        description: 'UPDATE/MODIFY an EXISTING stream with ADVANCED parameters (ControlNets, IP-Adapter, negative prompts, resolution, etc.). Use when user wants to UPDATE/CHANGE/MODIFY/ADD TO/ADJUST a running stream. Keywords: "update", "change", "modify", "add to", "adjust", "set". The MCP automatically merges updates with existing parameters. ALWAYS use this for existing streams, NOT start_stream_advanced. IMPORTANT: Requires session_id.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -403,43 +403,81 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       
       const { session_id, ...params } = args;
-      const requestParams: any = {};
       
-      // Basic parameters
-      if (params.prompt) requestParams.prompt = params.prompt;
-      if (params.negative_prompt) requestParams.negative_prompt = params.negative_prompt;
-      if (params.num_inference_steps) requestParams.num_inference_steps = params.num_inference_steps;
+      // CRITICAL: The Daydream API requires ALL parameters to be sent for advanced updates
+      // We must first GET the current stream state, then merge with new parameters
+      
+      // Step 1: Get current stream state
+      const currentStream = await ddFetch(`/v1/streams/${session_id}`);
+      const currentParams = currentStream.params || {};
+      
+      // Step 2: Build complete params object by merging current + new
+      const requestParams: any = { ...currentParams };
+      
+      // Update with new values (only if provided)
+      if (params.prompt !== undefined) requestParams.prompt = params.prompt;
+      if (params.negative_prompt !== undefined) requestParams.negative_prompt = params.negative_prompt;
+      if (params.num_inference_steps !== undefined) requestParams.num_inference_steps = params.num_inference_steps;
       if (params.guidance_scale !== undefined) requestParams.guidance_scale = params.guidance_scale;
       if (params.seed !== undefined) requestParams.seed = params.seed;
-      
-      // Resolution
-      if (params.width) requestParams.width = params.width;
-      if (params.height) requestParams.height = params.height;
-      
-      // Advanced parameters
+      if (params.width !== undefined) requestParams.width = params.width;
+      if (params.height !== undefined) requestParams.height = params.height;
       if (params.delta !== undefined) requestParams.delta = params.delta;
-      if (params.controlnets) requestParams.controlnets = params.controlnets;
-      if (params.ip_adapter) requestParams.ip_adapter = params.ip_adapter;
-      if (params.lora_dict) requestParams.lora_dict = params.lora_dict;
+      
+      // For complex objects (ControlNets, IP-Adapter, LoRA), we need special handling
+      
+      // ControlNets: Merge or replace based on what user provides
+      if (params.controlnets !== undefined) {
+        // User is providing new ControlNet config - ensure all required fields are present
+        requestParams.controlnets = params.controlnets.map((cn: any) => ({
+          model_id: cn.model_id,
+          conditioning_scale: cn.conditioning_scale ?? 1.0,
+          preprocessor: cn.preprocessor || '',
+          preprocessor_params: cn.preprocessor_params || {},
+          enabled: cn.enabled ?? true,
+          control_guidance_start: cn.control_guidance_start ?? 0.0,
+          control_guidance_end: cn.control_guidance_end ?? 1.0
+        }));
+      }
+      
+      // IP-Adapter: Merge with existing config
+      if (params.ip_adapter !== undefined) {
+        requestParams.ip_adapter = {
+          ...(currentParams.ip_adapter || {}),
+          ...params.ip_adapter
+        };
+        // Ensure all required IP-Adapter fields are present
+        if (!requestParams.ip_adapter.type) requestParams.ip_adapter.type = 'regular';
+        if (!requestParams.ip_adapter.weight_type) requestParams.ip_adapter.weight_type = 'linear';
+      }
+      
+      // LoRA: Replace entirely if provided
+      if (params.lora_dict !== undefined) {
+        requestParams.lora_dict = params.lora_dict;
+      }
+      
       if (params.use_lcm_lora !== undefined) requestParams.use_lcm_lora = params.use_lcm_lora;
       if (params.do_add_noise !== undefined) requestParams.do_add_noise = params.do_add_noise;
       
+      // Step 3: Send complete parameter set to API
       await ddFetch(`/v1/streams/${session_id}`, {
         method: 'PATCH',
         body: JSON.stringify({ params: requestParams })
       });
       
       let updatedFeatures = '';
-      if (params.negative_prompt) updatedFeatures += `\nNegative prompt updated`;
-      if (params.width || params.height) updatedFeatures += `\nResolution updated`;
-      if (params.controlnets) updatedFeatures += `\nControlNets updated`;
-      if (params.ip_adapter) updatedFeatures += `\nIP-Adapter updated`;
+      if (params.prompt !== undefined) updatedFeatures += `\nPrompt updated`;
+      if (params.negative_prompt !== undefined) updatedFeatures += `\nNegative prompt updated`;
+      if (params.width !== undefined || params.height !== undefined) updatedFeatures += `\nResolution updated`;
+      if (params.controlnets !== undefined) updatedFeatures += `\nControlNets updated (${params.controlnets.length} total)`;
+      if (params.ip_adapter !== undefined) updatedFeatures += `\nIP-Adapter updated`;
+      if (params.delta !== undefined) updatedFeatures += `\nDelta updated`;
       
       return {
         content: [
           {
             type: 'text',
-            text: `Advanced parameters updated for stream ${session_id}${updatedFeatures}`
+            text: `Advanced parameters updated for stream ${session_id}${updatedFeatures}\n\nNote: All existing parameters were preserved and merged with your updates.`
           }
         ]
       };

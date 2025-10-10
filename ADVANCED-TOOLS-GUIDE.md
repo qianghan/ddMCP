@@ -448,58 +448,84 @@ AI: [Uses update_prompt_advanced]
 
 ---
 
-## ⚠️ **Important API Limitations**
+## ✅ **Mid-Stream Updates: How It Works**
 
-### **ControlNets: Creation Only, No Mid-Stream Updates**
+### **Smart Parameter Merging**
 
-**🔴 ControlNets CANNOT be modified on running streams**
+The MCP uses an intelligent update system:
 
-The Daydream API only allows ControlNets to be set during **initial stream creation**. Once a stream is running, you cannot:
-- ❌ Add new ControlNets
-- ❌ Remove existing ControlNets  
-- ❌ Modify ControlNet parameters (scale, preprocessor, etc.)
+1. **GET current stream state** - Retrieves all existing parameters
+2. **MERGE your updates** - Combines new values with existing ones
+3. **SEND complete parameters** - Ensures API gets all required fields
 
-**✅ To change ControlNets, you must:**
-1. Stop the current stream
-2. Start a new stream with desired ControlNet configuration
+This means you can update **ANY advanced parameter** mid-stream, including:
+- ✅ ControlNets (add, remove, modify)
+- ✅ IP-Adapter settings
+- ✅ Negative prompts
+- ✅ Resolution
+- ✅ LoRA models
+- ✅ All other advanced parameters
 
 **Example:**
 ```
-# ❌ This will NOT work:
-"Update stream str_abc123 to add depth ControlNet"
-→ API will reject the ControlNet update
+# ✅ This WORKS:
+"Update stream str_abc123 to change depth ControlNet scale to 0.8"
 
-# ✅ This WILL work:
-"Stop stream str_abc123 and start a new one with:
- - Depth ControlNet at scale 0.7
- - Prompt: professional portrait"
+# How it works internally:
+1. MCP fetches current stream (has existing ControlNet config)
+2. Updates just the scale value: 0.5 → 0.8
+3. Sends complete ControlNet config with all fields to API
+4. ✅ Update successful!
 ```
 
-### **What CAN Be Updated Mid-Stream:**
+### **Why This Matters:**
 
-✅ **These parameters can be changed during streaming:**
-- `prompt` - Change style/description
-- `negative_prompt` - Modify what to avoid
-- `num_inference_steps` - Adjust quality
-- `guidance_scale` - Change prompt adherence
-- `seed` - Change randomization
-- `delta` - Adjust strength
-- `width` / `height` - Change resolution (may cause issues)
-- `ip_adapter` - Update image references
-- `lora_dict` - Change LoRA models
+The Daydream API requires **ALL parameters** to be sent for advanced updates. If you only send partial data, the update fails.
+
+**Before (❌ Failed):**
+```json
+// Only sending the changed value
+{"controlnets": [{"conditioning_scale": 0.8}]}
+→ API rejects: missing required fields
+```
+
+**After (✅ Works):**
+```json
+// MCP automatically provides all fields
+{
+  "controlnets": [{
+    "model_id": "thibaud/controlnet-sd21-depth-diffusers",
+    "conditioning_scale": 0.8,  // Your update
+    "preprocessor": "depth_tensorrt",  // From existing config
+    "enabled": true,  // From existing config
+    "control_guidance_start": 0.0,  // From existing config
+    "control_guidance_end": 1.0  // From existing config
+  }]
+}
+→ ✅ Update successful!
+```
+
+### **What You Need to Provide:**
+
+**Minimal example:**
+```
+"Update stream to add pose ControlNet with model thibaud/controlnet-sd21-openpose-diffusers"
+```
+
+The MCP automatically fills in defaults for missing fields:
+- `conditioning_scale`: 1.0
+- `enabled`: true
+- `control_guidance_start`: 0.0
+- `control_guidance_end`: 1.0
+- `preprocessor`: '' (empty)
+
+### **Limitations:**
 
 ❌ **These CANNOT be updated mid-stream:**
-- `controlnets` - Must be set at stream creation
-- `pipeline_id` - Cannot change model mid-stream
+- `pipeline_id` - Cannot change model (SD vs SDXL) mid-stream
 
-### **Why This Limitation Exists:**
-
-ControlNets fundamentally alter how the diffusion model processes input frames. Changing them mid-stream would require:
-- Reinitializing the entire pipeline
-- Reloading model weights
-- Potentially causing stream interruption
-
-The Daydream API prioritizes **stream stability** over mid-stream ControlNet flexibility.
+✅ **Everything else CAN be updated:**
+- ControlNets, IP-Adapter, prompts, resolution, quality settings, etc.
 
 ---
 

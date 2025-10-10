@@ -265,7 +265,7 @@ See [TEST-SUMMARY.md](./TEST-SUMMARY.md) for the latest test results.
 - `num_inference_steps`: 1-100 (quality vs speed)
 - `seed`: For reproducible results
 
-**⚠️ Important:** ControlNets can only be set during stream creation, NOT mid-stream updates. See [API-LIMITATIONS.md](./API-LIMITATIONS.md) for details.
+**💡 Smart Updates:** The MCP automatically handles parameter merging for mid-stream updates, ensuring all required fields are sent to the API. This enables full support for updating ControlNets, IP-Adapter, and other advanced parameters.
 
 ## License
 
