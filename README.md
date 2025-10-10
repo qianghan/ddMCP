@@ -1,272 +1,247 @@
 # Daydream MCP Server
 
-A **Model Context Protocol** server that wraps the **Daydream REST API** as tools for use with Claude Desktop.
+**Transform video streams in real-time with AI using Claude Desktop, ChatGPT, or Cursor IDE.**
 
-## ⚠️ Security Note
-
-**This project includes a real API key in `.env`.** Treat this folder as sensitive; **do not commit it publicly**. Rotate the key immediately if it is ever shared or accidentally exposed.
-
-## Prerequisites
-
-- **Node.js** >= 18 (uses native `fetch`)
-- **OBS Studio 30+** (for WHIP protocol support)
-- **Claude Desktop** (optional, for LLM control)
-
-## Quick Setup
-
-```bash
-npm install
-# .env is already created with DAYDREAM_KEY set
-npm run dev
-```
-
-The server will start on `http://localhost:3000/mcp`
-
-**🚀 Complete Setup Guide:** See [QUICKSTART.md](./QUICKSTART.md) for step-by-step instructions including OBS setup and Claude Desktop integration.
-
-## 🎥 OBS Streaming with WHIP Protocol
-
-**Stream from OBS 30+ directly to Daydream AI for real-time video transformation!**
-
-```bash
-# Start a stream session and get your WHIP URL
-node start-obs-stream.js "A beautiful cyberpunk cityscape at night"
-```
-
-The script will:
-- ✅ Start the MCP server automatically
-- ✅ Create a Daydream stream session
-- ✅ Display your **WHIP URL** for OBS 30+
-- ✅ Show the **Playback URL** to watch your AI-transformed stream
-
-**Quick OBS Setup (OBS 30+ Required):**
-1. Open OBS → Settings → Stream
-2. Service: `WHIP`
-3. Server: (paste the WHIP URL from script output)
-4. Bearer Token: (leave blank)
-5. Click OK → Start Streaming
-
-**Management Commands:**
-```bash
-npm run watch           # Open playback URL in browser (auto-generated: https://lvpr.tv/?v=<id>)
-npm run playback        # Get playback URL
-npm run status          # Check stream status & details
-npm run update "New prompt"  # Change AI style in real-time
-npm run stop           # Clean up local session (streams auto-expire)
-```
-
-⚠️ **Important:** This implementation uses the official [Daydream API](https://docs.daydream.live) with WHIP protocol. OBS 30+ is required for WHIP support.
-
-📖 **API Compliance:** See [API-COMPLIANCE.md](./API-COMPLIANCE.md)  
-📖 **Complete guide:** [OBS-SETUP.md](./OBS-SETUP.md)
+Turn your webcam, screen share, or OBS stream into AI-generated art, anime, or any style you can imagine - all controlled through natural language.
 
 ---
 
-## Testing with MCP Inspector
+## 🎬 What Is This?
 
-To test the server and explore available tools:
+A **Model Context Protocol (MCP)** server that connects AI assistants (Claude, ChatGPT, Cursor) to the [Daydream API](https://daydream.live) for real-time video transformation.
+
+**What you can do:**
+- Start AI video streams with natural language
+- Update styles mid-stream ("make it more cyberpunk")
+- Add advanced controls (ControlNets, IP-Adapter, etc.)
+- Stream from OBS 30+ with WHIP protocol
+
+---
+
+## ⚡ Quick Start (5 minutes)
+
+### **1. Install**
+```bash
+git clone <this-repo>
+cd MCP
+npm install
+```
+
+### **2. Configure**
+Create `.env` file:
+```bash
+DAYDREAM_KEY=your_api_key_here
+```
+Get your key at: https://daydream.live
+
+### **3. Choose Your Client**
+
+#### **Option A: Claude Desktop** (Recommended)
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
+```json
+{
+  "mcpServers": {
+    "daydream": {
+      "command": "npx",
+      "args": ["-y", "tsx", "/absolute/path/to/MCP/src/stdio-server.ts"],
+      "env": {
+        "DAYDREAM_KEY": "your_key_here"
+      }
+    }
+  }
+}
+```
+Restart Claude Desktop. Done!
+
+[→ Detailed Claude Setup](./docs/getting-started/claude-desktop.md)
+
+#### **Option B: ChatGPT Desktop**
+Similar to Claude - see [ChatGPT Setup Guide](./docs/getting-started/chatgpt.md)
+
+#### **Option C: Cursor IDE**
+Start server: `npm run dev`  
+Then configure Cursor - see [Cursor Setup Guide](./docs/getting-started/cursor.md)
+
+---
+
+## 💬 Try It Out
+
+Once connected, try these commands:
+
+```
+"Start a new stream with cyberpunk aesthetic"
+
+"Update the stream to anime style with vibrant colors"
+
+"Add depth ControlNet to preserve 3D structure"
+
+"Change resolution to 1024x1024"
+
+"Add negative prompt: blurry, distorted"
+```
+
+That's it! The AI handles the rest.
+
+---
+
+## 📖 Documentation
+
+### **Getting Started:**
+- [Installation & Setup](./docs/getting-started/installation.md)
+- [Claude Desktop Setup](./docs/getting-started/claude-desktop.md)
+- [ChatGPT Setup](./docs/getting-started/chatgpt.md)
+- [Cursor IDE Setup](./docs/getting-started/cursor.md)
+
+### **Usage Guides:**
+- [Basic Usage](./docs/guides/basic-usage.md) - Start, update, stop streams
+- [Advanced Features](./docs/guides/advanced-features.md) - ControlNets, IP-Adapter
+- [OBS Streaming](./docs/guides/obs-streaming.md) - Stream from OBS 30+
+
+### **Reference:**
+- [Available Tools](./docs/reference/tools.md) - Complete tool reference
+- [Parameters](./docs/reference/parameters.md) - All parameters explained
+
+### **Troubleshooting:**
+- [Common Issues](./docs/troubleshooting/common-issues.md)
+- [Debugging Guide](./docs/troubleshooting/debugging.md)
+
+---
+
+## 🎥 OBS Streaming
+
+Stream from OBS 30+ with WHIP protocol:
 
 ```bash
-npx @modelcontextprotocol/inspector
+node start-obs-stream.js "cyberpunk cityscape"
 ```
 
-When prompted, connect to:
-```
-http://localhost:3000/mcp
-```
+Copy the WHIP URL to OBS → Settings → Stream → WHIP.
 
-You'll see all four available tools:
-- `start_stream`
-- `update_prompt`
-- `get_status`
-- `stop_stream`
+[→ Complete OBS Setup Guide](./docs/guides/obs-streaming.md)
 
-### Example Tool Calls
+---
 
-#### 1. Start Stream
-```json
-{
-  "pipeline_id": "pip_SD-turbo",
-  "prompt": "A magical forest with glowing mushrooms at twilight",
-  "num_inference_steps": 50,
-  "seed": 42
-}
-```
+## 🛠️ Available Tools
 
-Or with just a prompt (uses defaults):
-```json
-{
-  "prompt": "A magical forest with glowing mushrooms at twilight"
-}
-```
+The MCP provides 6 tools for AI assistants:
 
-#### 2. Update Prompt
-```json
-{
-  "session_id": "your-session-id",
-  "prompt": "A serene lake with mountains in the background"
-}
-```
+| Tool | Purpose | When to Use |
+|------|---------|-------------|
+| `start_stream` | Create new stream (basic) | Simple streams |
+| `start_stream_advanced` | Create new stream (advanced) | With ControlNets, IP-Adapter |
+| `update_prompt` | Update stream (basic) | Change prompt/quality |
+| `update_prompt_advanced` | Update stream (advanced) | Change ControlNets, etc. |
+| `get_status` | Check stream status | Get URLs, check health |
+| `stop_stream` | Stop stream | End streaming |
 
-#### 3. Get Status
-```json
-{
-  "session_id": "your-session-id"
-}
-```
+[→ Detailed Tool Reference](./docs/reference/tools.md)
 
-#### 4. Stop Stream
-```json
-{
-  "session_id": "your-session-id"
-}
-```
+---
 
-**Note:** Stop may return a message that manual deletion isn't supported - streams auto-expire after inactivity.
-
-## Connecting to Claude Desktop
-
-1. **Open Claude Desktop** → Settings → Developer → Edit Config
-
-   **macOS:**
-   ```bash
-   open ~/Library/Application\ Support/Claude/claude_desktop_config.json
-   ```
-
-2. Add this configuration to your `claude_desktop_config.json`:
-
-   ```json
-   {
-     "mcpServers": {
-       "daydream": {
-         "command": "npx",
-         "args": [
-           "-y",
-           "tsx",
-           "/Users/qianghan/Downloads/MCP/src/stdio-server.ts"
-         ],
-         "env": {
-           "DAYDREAM_URL": "https://api.daydream.live",
-           "DAYDREAM_KEY": "sk_kzMZKXLGNaREDo1jnTx3hzphhJ5vbCA8U5xxVHQwwU6A7o1J23CnAyjezWkdBGBh"
-         }
-       }
-     }
-   }
-   ```
-
-   **Important:** Update the path if your project is in a different location.
-
-3. **Restart Claude Desktop**
-
-   **Note:** Claude Desktop uses stdio transport - it spawns the server automatically. You don't need to run `npm run dev` separately!
-
-4. Claude should now list these tools when relevant:
-   - `start_stream`
-   - `update_prompt`
-   - `get_status`
-   - `stop_stream`
-
-### Example Prompts for Claude
-
-Once connected, try these prompts:
-
-- *"Start a Daydream AI stream with the prompt: a panda in a bamboo forest at sunset"*
-- *"Update my current stream to show a cyberpunk cityscape with neon lights"*
-- *"Check the status of my stream session"*
-- *"Get the playback URL for my stream"*
-- *"Stop my active stream"*
-
-**Note:** For OBS streaming, use `node start-obs-stream.js` to get the WHIP URL, then configure OBS 30+ with WHIP service. The playback URL is auto-generated as `https://lvpr.tv/?v=<output_playback_id>` and can be retrieved with `npm run playback` or `npm run watch`.
-
-## Architecture
-
-- **Language**: TypeScript (ESM)
-- **Transport**: Streamable HTTP (official MCP SDK)
-- **Validation**: Zod schemas for strict input/output typing
-- **API Base**: `https://api.daydream.live` (configurable via `DAYDREAM_URL`)
-
-## Endpoints
-
-- `POST /mcp` - MCP protocol endpoint
-- `GET /health` - Health check (returns `{ ok: true }`)
-
-## Environment Variables
-
-Create a `.env` file (already included):
+## 🔧 Commands
 
 ```bash
-DAYDREAM_URL=https://api.daydream.live
-DAYDREAM_KEY=sk_your_key_here
-PORT=3000  # Optional, defaults to 3000
+npm run dev          # Start HTTP server (for Cursor)
+npm test            # Run tests
+npm run test:merge  # Test parameter merging logic
+
+# Helper scripts (require active stream):
+npm run status      # Check stream status
+npm run playback    # Get playback URL
+npm run watch       # Open playback in browser
+npm run update      # Update stream prompt
+npm run stop        # Stop stream
 ```
 
-## Troubleshooting
+---
 
-### 401 Unauthorized / 403 Forbidden
-- Verify `DAYDREAM_KEY` in `.env` is correct
-- Check that `.env` file exists in project root
-- Ensure `dotenv/config` is loading properly
+## 💡 Examples
 
-### 404 Not Found
-- Check that the Daydream API endpoints haven't changed
-- Verify `DAYDREAM_URL` is correct
-
-### Claude Desktop Can't Connect
-- Make sure the server is running (`npm run dev`)
-- Confirm the URL in Claude Desktop config is `http://localhost:3000/mcp`
-- Restart Claude Desktop after changing config
-- Check the server console for any error messages
-
-### CORS Issues
-- Not applicable - this is a server-side connection, no browser CORS
-
-## Development
-
-```bash
-# Watch mode with auto-reload
-npm run dev
-
-# Production mode
-npm start
-
-# Run integration tests
-npm test
+**Start a simple stream:**
+```
+"Start a stream with watercolor painting style"
 ```
 
-### Testing
-
-A comprehensive integration test suite verifies all functionality:
-
-```bash
-npm test
+**Update with advanced features:**
+```
+"Add depth ControlNet at scale 0.7 to preserve 3D structure"
 ```
 
-Tests cover:
-- Environment configuration
-- MCP server startup
-- Daydream API integration
-- Helper scripts functionality
-- Documentation completeness
+**Batch updates:**
+```
+"Update the stream with:
+ - Negative prompt: blur, distortion
+ - Resolution: 768x768
+ - ControlNet scale: 0.9"
+```
 
-See [TEST-SUMMARY.md](./TEST-SUMMARY.md) for the latest test results.
+[→ More Examples](./docs/guides/basic-usage.md#examples)
 
-## Tools Reference
+---
 
-| Tool | Method | Endpoint | Description |
-|------|--------|----------|-------------|
-| `start_stream` | POST | `/v1/streams` | Start a new AI stream with pipeline_id and prompt (returns WHIP URL) |
-| `update_prompt` | PATCH | `/v1/streams/{id}` | Update prompt and parameters for active stream |
-| `get_status` | GET | `/v1/streams/{id}` | Get current status, WHIP URL, and playback details |
-| `stop_stream` | DELETE | `/v1/streams/{id}` | Attempt to terminate stream (may auto-expire instead) |
+## ⚠️ Requirements
 
-**Key Parameters:**
-- `pipeline_id`: `pip_SD-turbo` (default), `pip_SDXL-turbo`, `pip_SD15`
-- `prompt`: Text description for AI transformation
-- `num_inference_steps`: 1-100 (quality vs speed)
-- `seed`: For reproducible results
+- **Node.js** 18+ (uses native fetch)
+- **Daydream API Key** (get at https://daydream.live)
+- **OBS Studio 30+** (optional, for WHIP streaming)
+- **Claude Desktop / ChatGPT / Cursor** (pick one)
 
-**💡 Smart Updates:** The MCP automatically handles parameter merging for mid-stream updates, ensuring all required fields are sent to the API. This enables full support for updating ControlNets, IP-Adapter, and other advanced parameters.
+---
 
-## License
+## 🐛 Troubleshooting
+
+**Common issues:**
+
+- **"Authentication failed"** → Check `DAYDREAM_KEY` in `.env`
+- **"Stream not ready"** → Wait 10-30 seconds after creating
+- **"Claude can't connect"** → Check absolute path in config
+- **"No tools showing"** → Restart Claude Desktop completely
+
+[→ Full Troubleshooting Guide](./docs/troubleshooting/common-issues.md)
+
+---
+
+## 📊 Status
+
+**Version:** 0.2.1  
+**Status:** Beta - Core features working, production hardening in progress
+
+**What works:**
+- ✅ 6 MCP tools (start, update, status, stop)
+- ✅ Smart parameter merging for mid-stream updates
+- ✅ Advanced features (ControlNets, IP-Adapter, etc.)
+- ✅ OBS 30+ WHIP streaming
+- ✅ All major AI clients (Claude, ChatGPT, Cursor)
+
+**In progress:**
+- 🔄 Enhanced logging & debugging
+- 🔄 Better error messages
+- 🔄 Input validation
+- 🔄 Performance monitoring
+
+See [CHANGELOG.md](./CHANGELOG.md) for version history.
+
+---
+
+## 🤝 Contributing
+
+See [docs/development/contributing.md](./docs/development/contributing.md)
+
+---
+
+## 📄 License
 
 MIT
+
+---
+
+## 🔗 Links
+
+- **Daydream API:** https://daydream.live
+- **Daydream Docs:** https://docs.daydream.live
+- **MCP Specification:** https://modelcontextprotocol.io
+- **Get Help:** [Troubleshooting Guide](./docs/troubleshooting/common-issues.md)
+
+---
+
+**Need help?** Check the [documentation](./docs/) or [common issues guide](./docs/troubleshooting/common-issues.md).

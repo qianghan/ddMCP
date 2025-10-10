@@ -6,3 +6,5 @@ dist/
 .current-session.json
 test-report.json
 test-output.txt
+logs/
+*.log
