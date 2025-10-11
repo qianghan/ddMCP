@@ -116,8 +116,22 @@ export class APIError extends MCPError {
     requestId?: string,
     details?: any
   ) {
-    const message = `API error (${status}): ${errorText}`;
-    const suggestion = getErrorSuggestion(status);
+    // Parse error text to extract meaningful message
+    let message = `API error (${status}): ${errorText}`;
+    let suggestion = getErrorSuggestion(status);
+    
+    // Check for validation errors in the response
+    if (errorText.includes('validation failed') || errorText.includes('Pipeline parameters')) {
+      suggestion = 'Parameter validation failed. This may be due to incompatible parameter combinations. ' +
+                  'Try updating with fewer parameters or starting a new stream.';
+      
+      // Extract the specific validation error if available
+      const validationMatch = errorText.match(/"error":"([^"]+)"/);
+      if (validationMatch) {
+        message = `API validation error: ${validationMatch[1]}`;
+      }
+    }
+    
     const retryable = status >= 500 || status === 408 || status === 429;
     
     super(

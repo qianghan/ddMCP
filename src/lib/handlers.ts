@@ -155,10 +155,35 @@ export async function handleUpdatePromptAdvanced(args: any): Promise<HandlerResu
     const currentStream = await getStreamStatus(sessionId);
     const currentParams = currentStream.params || {};
     
-    // Build complete params by merging
-    const params: any = { ...currentParams };
+    // List of internal parameters that should NOT be merged
+    // These are managed by the API pipeline and can cause validation errors
+    const internalParams = [
+      't_index_list',           // Internal timestep indices
+      'sigmas',                 // Internal noise schedule
+      'timesteps',              // Internal timesteps
+      'latents',                // Internal latent state
+      'scheduler_state',        // Internal scheduler state
+      'pipeline_state',         // Internal pipeline state
+      'internal_state'          // Any other internal state
+    ];
     
-    // Update with new values
+    // Build params by selectively merging only user-controllable parameters
+    const params: any = {};
+    
+    // Copy safe user-controllable params from current state
+    const safeParams = [
+      'prompt', 'negative_prompt', 'num_inference_steps', 'guidance_scale',
+      'seed', 'width', 'height', 'delta', 'controlnets', 'ip_adapter',
+      'lora_dict', 'use_lcm_lora', 'do_add_noise'
+    ];
+    
+    for (const key of safeParams) {
+      if (currentParams[key] !== undefined) {
+        params[key] = currentParams[key];
+      }
+    }
+    
+    // Update with new values (these override the merged values)
     if (validated.prompt !== undefined) params.prompt = validated.prompt;
     if (validated.negative_prompt !== undefined) params.negative_prompt = validated.negative_prompt;
     if (validated.num_inference_steps !== undefined) params.num_inference_steps = validated.num_inference_steps;

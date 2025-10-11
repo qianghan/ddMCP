@@ -43,18 +43,32 @@ function isRetryable(error: any, config: RetryConfig): boolean {
     return true;
   }
   
+  // Check error message for NON-retryable validation errors
+  // Even if they come with 500 status, validation errors shouldn't be retried
+  const message = error.message?.toLowerCase() || '';
+  const nonRetryablePatterns = [
+    'validation failed',
+    'pipeline parameters validation',
+    't_index_list',
+    'parameter validation',
+    'invalid parameter'
+  ];
+  
+  if (nonRetryablePatterns.some(pattern => message.includes(pattern))) {
+    return false; // Don't retry validation errors
+  }
+  
   // Check if HTTP status is retryable
   if (error.httpStatus && config.retryableStatusCodes) {
     return config.retryableStatusCodes.includes(error.httpStatus);
   }
   
-  // Check if error has retryable flag
+  // Check if error has retryable flag (explicit takes precedence)
   if (error.retryable !== undefined) {
     return error.retryable;
   }
   
   // Check error message for known retryable patterns
-  const message = error.message?.toLowerCase() || '';
   const retryablePatterns = [
     'timeout',
     'network',
